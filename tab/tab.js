@@ -1,6 +1,12 @@
 // v44: a friend's view of a shared tab (index.html). v158: its own file, so the page's Content-Security-Policy runs
 // only scripts from this site — a name or note someone wrote can't run as code even if one slipped past `esc`.
 (() => {
+  // v172 (SecurityReview F-12): never inside another site's frame, where a tap could be taken for one on that site.
+  // GitHub Pages can't send frame-ancestors, so the page itself stops: nothing is drawn and the link isn't read.
+  if (window.top !== window.self) {
+    try { window.top.location = window.location.href; } catch (_) { /* a sandboxed frame: stay blank */ }
+    return;
+  }
   const cfg = window.COHABIT || {};
   // v98: no placeholder download link (it led nowhere) — the same check as the invite page
   const getApp = cfg.getAppUrl && cfg.getAppUrl.indexOf("XXXXXXXX") < 0 ? cfg.getAppUrl : null;
@@ -52,7 +58,7 @@
       const btn = finished ? "" : `<div class="acts">${remind}<button class="pill${iOwe ? " filled" : ""}" data-settle="${i}">${iOwe ? "I paid" : "Got it"}</button></div>`;
       return `<div class="row"><div class="t"><div class="title">${iOwe ? "You owe " + esc(nameOf(who)) : esc(nameOf(who)) + " owes you"}</div>
               <div class="line">${iOwe && state.pay && state.pay[who] ? "Pay in one tap" : iOwe ? "Pay them however you usually do" : "Once they’ve paid you"}</div></div>
-              <div class="amt ${iOwe ? "over" : "good"}">${money(p.amountCents)}</div>${btn}</div>`;
+              <div class="amt ${iOwe ? "" : "good"}">${money(p.amountCents)}</div>${btn}</div>`;
     }).join("");
     const lastPaid = (state.settleUps || []).slice(-1)[0];
     const paidRows = (state.settleUps || []).slice().reverse().map((x) =>
