@@ -72,10 +72,11 @@
     const locked = state.tab.isArchived || (!ongoing && (state.settleUps || []).length > 0);
     const expenseRows = state.expenses.length ? state.expenses.map((x) => {
       const share = x.parts[you] || 0;
-      const line = `${esc(name(x.paidBy))} paid · ${dateShort(x.date)}` + (x.card ? " · from their card" : "") + (share ? ` · your share ${money(share)}` : "") + (x.fixed ? " · settled" : "") + (x.note ? ` · ${esc(x.note)}` : "");
+      // v220 (SecurityReview F-05): what you added says so, as the household's app marks it a guest's
+      const line = `${esc(name(x.paidBy))} paid · ${dateShort(x.date)}` + (x.mine ? " · You added this" : "") + (x.card ? " · from their card" : "") + (share ? ` · your share ${money(share)}` : "") + (x.fixed ? " · settled" : "") + (x.note ? ` · ${esc(x.note)}` : "");
       // v86: one added from a card in the app changes there
       const btn = x.mine && !locked && !x.fixed && !x.card ? `<button class="pill" data-edit="${esc(x.id)}">Edit</button>` : "";
-      return `<div class="row"><div class="t"><div class="title">${esc(x.title)}${x.mine ? '<span class="you">yours</span>' : ""}</div><div class="line">${line}</div></div><div class="amt">${money(x.amountCents)}</div>${btn}</div>`;
+      return `<div class="row"><div class="t"><div class="title">${esc(x.title)}</div><div class="line">${line}</div></div><div class="amt">${money(x.amountCents)}</div>${btn}</div>`;
     }).join("") : `<div class="empty">Nothing on the tab yet.</div>`;
     // v102: a friend who is a couple counts as two in an even split
     const members = state.members.map((m, i) => `<div class="row">${av(m, i)}<div class="t"><div class="title">${esc(m.name)}${m.id === you ? '<span class="you">you</span>' : ""}</div><div class="line">${m.inHousehold ? "Cohabit" : "Friend"}${m.people > 1 ? " · " + m.people + " people" : ""}</div></div></div>`).join("");
@@ -96,7 +97,7 @@
         <h3>Have Cohabit?</h3>
         <p>Open ${esc(state.tab.name)} in the app. It joins your Group tabs, you’ll hear when something changes, and you can add your own card charges to it. Only your part counts in your budget.</p>
         <a class="primary" href="cohabit://tab/${esc(token)}">Open in Cohabit</a>
-        ${getApp ? `<div class="steps"><b>New to Cohabit?</b> <a href="${esc(getApp)}" id="getApp" style="color:var(--brand-ink);font-weight:800;text-decoration:none">Get the app</a>, sign up, then come back to this link and tap Open in Cohabit to land on ${esc(state.tab.name)}. We copy the link for you, so you can also paste it in Cohabit under Settle → Group tabs → Join with a link.</div>` : ""}
+        ${getApp ? `<div class="steps"><b>New to Cohabit?</b> <a href="${esc(getApp)}" id="getApp" style="color:var(--brand-ink);font-weight:800;text-decoration:none">Get the app</a>, sign up, then come back to this link and tap Open in Cohabit to land on ${esc(state.tab.name)}. We copy the link for you, so you can also paste it in Cohabit under Manage → Group → Tabs → Join with a link.</div>` : ""}
       </div>` : `<div class="cta">
         <h3>${mine.length ? "Tabs like this, without the chasing" : "You’re all square."}</h3>
         <p>Cohabit splits the bills with the people you live with, and keeps tabs like ${esc(state.tab.name)} with friends. It never moves your money. Free on iPhone.</p>
@@ -144,6 +145,7 @@
     f("fDate").value = x ? x.date : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     f("fNote").value = x && x.note ? x.note : "";
     f("fDelete").style.display = x ? "" : "none";
+    f("fCap").style.display = "none";   // v220: the cap line only once an amount over it is typed
     // a changed amount is split again among the same people (all of them, for a new one)
     const n = x ? Object.keys(x.parts || {}).length : state.members.length;
     // v102: by people — a friend who is a couple takes two shares
@@ -157,10 +159,20 @@
     if (!editing || !confirm("Remove this expense from the tab?")) return;
     try { state = await call({ action: "delete", expenseId: editing.id }); dlg.close(); render(); toast("Removed"); } catch (e) { toast(e.message); }
   });
+  // v220 (SecurityReview F-05): a guest's entry is at most $2,000; above it, someone in the household adds it in the app
+  const overCap = (cents) => state.guestCapCents && cents > state.guestCapCents && !(editing && cents === editing.amountCents);
+  const capLine = () => `For more than $${(state.guestCapCents / 100).toLocaleString("en-US")}, ask ${state.askWhom || "someone in the household"} to add it in the app.`;
+  const centsTyped = () => Math.round(parseFloat(String(f("fAmount").value).replace(/[^0-9.]/g, "")) * 100);
+  f("fAmount").addEventListener("input", () => {
+    const over = overCap(centsTyped());
+    f("fCap").textContent = over ? capLine() : "";
+    f("fCap").style.display = over ? "" : "none";
+  });
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const cents = Math.round(parseFloat(String(f("fAmount").value).replace(/[^0-9.]/g, "")) * 100);
+    const cents = centsTyped();
     if (!cents || cents <= 0) { toast("Enter an amount"); return; }
+    if (overCap(cents)) { toast(capLine()); return; }
     const body = { title: f("fTitle").value, amountCents: cents, paidBy: f("fPaid").value, date: f("fDate").value, note: f("fNote").value };
     f("fSave").disabled = true;
     try {

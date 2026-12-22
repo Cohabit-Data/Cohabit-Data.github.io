@@ -46,6 +46,7 @@
   .money { display: flex; align-items: center; gap: 4px; }
   .money span { font-weight: 700; color: var(--muted); }
   .hint { color: var(--muted); font-size: 12px; margin: 8px 4px 0; }
+  .hint.cap { color: var(--over-ink); font-weight: 700; }
   .you { background: var(--brand-tint); color: var(--brand-ink); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
   .toast { position: fixed; left: 16px; right: 16px; top: 12px; background: var(--text); color: var(--bg); padding: 12px 14px; border-radius: 14px; font-weight: 700; font-size: 13px; opacity: 0; transform: translateY(-8px); transition: .2s; pointer-events: none; }
   .toast.on { opacity: 1; transform: none; }
@@ -87,6 +88,7 @@
     <input id="fTitle" maxlength="60" placeholder="e.g. Groceries" autocomplete="off" required>
     <label for="fAmount">Amount</label>
     <div class="money"><span>$</span><input id="fAmount" inputmode="decimal" placeholder="0.00" required></div>
+    <p class="hint cap" id="fCap" style="display:none" role="status"></p>
     <label for="fPaid">Paid by</label>
     <select id="fPaid"></select>
     <label for="fDate">When</label>
