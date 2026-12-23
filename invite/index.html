@@ -66,7 +66,7 @@
 
   var words = kind === "join"
     ? { badge: "🏠", title: "You’re invited to share a home in Cohabit", sub: "Track what you share, see who owes what, and settle up in a tap. Your own spending stays yours.",
-        last: "Open Cohabit, tap <b>I have an invite code</b>", open: "cohabit://join/" + code, openLabel: "Open the invite in Cohabit" }
+        last: "Open Cohabit and tap “I have an invite code”", open: "cohabit://join/" + code, openLabel: "Open the invite in Cohabit" }
     : { badge: "🐣", title: "Be friends on Cohabit", sub: "Split charges and tabs with each other, and visit each other’s Pip. Friends never see anyone’s money.",
         last: "In Cohabit, open <b>Friends</b> and tap <b>Add a friend</b>", open: "cohabit://pip/" + code, openLabel: "Add this friend in Cohabit" };
 
@@ -74,7 +74,7 @@
     '<div class="badge" aria-hidden="true">' + words.badge + '</div>' +
     '<h1>' + words.title + '</h1><p class="sub">' + words.sub + '</p>' +
     '<div class="card">' +
-      '<div class="step"><div class="n">1</div><div><b>Get Cohabit</b><span>' + (getApp ? 'Free on iPhone. During the pilot it comes through Apple’s TestFlight app.' : 'Ask the person who sent this for the download link.') + '</span>' +
+      '<div class="step"><div class="n">1</div><div><b>Get Cohabit</b><span>' + (getApp ? 'Free on iPhone. For now, it comes through Apple’s TestFlight app.' : 'Ask the person who sent this for the download link.') + '</span>' +
         (getApp ? '<a class="primary" href="' + esc(getApp) + '">Get Cohabit</a>' : '') + '</div></div>' +
       '<div class="step"><div class="n">2</div><div><b>' + words.last.replace(/<b>|<\/b>/g, "") + '</b><span>And enter this code:</span>' +
         '<div class="code"><tt id="code">' + esc(pretty) + '</tt><button class="pill" id="copy" type="button">Copy</button></div></div></div>' +
